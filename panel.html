@@ -19,7 +19,7 @@
 
     html, body {
       min-height: 100%;
-      background: #12060a;
+      background: #c45a3a;
       color: var(--ink);
       font-family: "Vazirmatn", "Outfit", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -28,9 +28,7 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(ellipse 90% 60% at 10% 0%, rgba(255, 90, 40, 0.22), transparent 50%),
-        radial-gradient(ellipse 70% 50% at 100% 100%, rgba(160, 40, 120, 0.2), transparent 45%),
-        #12060a;
+        url("panel-bg.jpg") center / cover no-repeat fixed;
       padding: 28px 20px 40px;
     }
 
@@ -301,7 +299,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="shared.js?v=14"></script>
+  <script src="shared.js?v=15"></script>
   <script>
     const MAX = MYLI.MAX_STARS;
     let people = MYLI.load();
