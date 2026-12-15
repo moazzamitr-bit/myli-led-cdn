@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>myli — پنل اسم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #fff6ea;
+      --muted: rgba(255, 230, 200, 0.55);
+      --gold: #ffe6a3;
+      --edge: rgba(255, 214, 170, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: #12060a;
+      color: var(--ink);
+      font-family: "Vazirmatn", "Outfit", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 90% 60% at 10% 0%, rgba(255, 90, 40, 0.22), transparent 50%),
+        radial-gradient(ellipse 70% 50% at 100% 100%, rgba(160, 40, 120, 0.2), transparent 45%),
+        #12060a;
+      padding: 28px 20px 40px;
+    }
+
+    .shell {
+      width: min(520px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    header h1 {
+      font-family: "Outfit", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 0 0 22px rgba(255, 180, 100, 0.45);
+    }
+
+    .count {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Outfit", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 200, 150, 0.18);
+      background: rgba(255, 180, 120, 0.06);
+    }
+
+    .count strong { color: var(--gold); }
+
+    .card {
+      padding: 24px;
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(40, 16, 22, 0.9), rgba(18, 8, 14, 0.88));
+      border: 1px solid var(--edge);
+      backdrop-filter: blur(22px) saturate(1.3);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 0 40px rgba(255, 100, 80, 0.08);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      height: 56px;
+      padding: 0 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 210, 160, 0.22);
+      background: rgba(255, 240, 220, 0.06);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 18px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input::placeholder { color: rgba(255, 220, 190, 0.35); }
+
+    input:focus {
+      border-color: rgba(255, 190, 120, 0.55);
+      background: rgba(255, 240, 220, 0.1);
+      box-shadow: 0 0 0 3px rgba(255, 140, 80, 0.18), 0 0 28px rgba(255, 120, 80, 0.15);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s ease, filter 0.2s, background 0.2s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .submit {
+      height: 56px;
+      padding: 0 22px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #ff8a4a, #ff5d8a 55%, #c44dff);
+      color: #1a080c;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(255, 90, 100, 0.35);
+    }
+
+    .submit:hover { filter: brightness(1.08); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .ghost {
+      flex: 1;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 220, 190, 0.06);
+      color: var(--muted);
+      border: 1px solid rgba(255, 200, 150, 0.14);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .ghost:hover {
+      background: rgba(255, 220, 190, 0.12);
+      color: var(--ink);
+    }
+
+    .names {
+      margin-top: 18px;
+      max-height: min(48vh, 420px);
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 180, 120, 0.35) transparent;
+    }
+
+    .name-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 220, 190, 0.05);
+      border: 1px solid rgba(255, 200, 150, 0.08);
+      animation: itemIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes itemIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .name-item .star {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 6px rgba(255, 180, 100, 0.8));
+    }
+
+    .name-item .label {
+      flex: 1;
+      font-size: 16px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .name-item .idx {
+      font-family: "Outfit", sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      direction: ltr;
+    }
+
+    .footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(255, 220, 190, 0.4);
+      font-family: "Outfit", sans-serif;
+      letter-spacing: 0.04em;
+      direction: ltr;
+    }
+
+    .footer a {
+      color: var(--gold);
+      text-decoration: none;
+      opacity: 0.85;
+    }
+
+    .footer a:hover { opacity: 1; }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 60;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(20, 8, 12, 0.9);
+      border: 1px solid rgba(255, 180, 120, 0.3);
+      color: var(--gold);
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(12px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #5dff9a;
+      box-shadow: 0 0 10px rgba(93, 255, 154, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>myli · panel</h1>
+      <div class="count"><strong id="litCount">0</strong> / <span id="maxCount">96</span></div>
+    </header>
+
+    <div class="card">
+      <label for="nameInput">اسم را وارد کنید</label>
+      <form class="row" id="nameForm">
+        <input id="nameInput" type="text" maxlength="40" placeholder="مثلاً آریا…" autocomplete="off" autofocus />
+        <button class="submit" type="submit">روشن</button>
+      </form>
+      <div class="actions">
+        <button type="button" class="ghost" id="undoBtn">حذف آخر</button>
+        <button type="button" class="ghost" id="clearBtn">پاک‌سازی</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="ghost" id="fillBtn">پر کردن ۳۰۰ اسم رندوم</button>
+      </div>
+      <div class="names" id="namesList"></div>
+    </div>
+
+    <div class="footer">
+      <span class="status"><i></i> synced to LED</span>
+      <a href="index.html" target="_blank" rel="noopener">open display ↗</a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="shared.js?v=10"></script>
+  <script>
+    const MAX = MYLI.MAX_STARS;
+    let people = MYLI.load();
+
+    const litCount = document.getElementById("litCount");
+    const maxCount = document.getElementById("maxCount");
+    const namesList = document.getElementById("namesList");
+    const toast = document.getElementById("toast");
+    maxCount.textContent = String(MAX);
+
+    const NAME_POOL = [
+      "آریا","سارا","نیما","مهسا","کسری","پوریا","مینا","رضا","نرگس","کیان",
+      "هستی","امیر","یاسمن","پارسا","لنا","دانیال","نازنین","سینا","رها","علیرضا",
+      "مریم","شایان","نیکا","بهراد","الهام","آرین","ستایش","کامیار","هانیه","رادین",
+      "پریا","سامان","غزل","آرمین","مهتاب","ایلیا","نگار","مانی","دنیا","فرزاد",
+      "شیرین","پویا","آوا","سهراب","ملیکا","نوید","شهرزاد","آرش","ویدا","سام",
+      "لیلا","بهمن","روژان","کیارش","آتنا","عرفان","سولماز","هومن","یگانه","بردیا",
+      "کتایون","رامتین","نیلوفر","شاهین","فرشته","پدرام","بهاره","کاوه","ژینا","امید",
+      "ترانه","متین","سپیده","آبتین","مینا","روزبه","شکوفه","ایمان","آیدا","فرید",
+      "گلناز","سامیار","مهشید","کوروش","پگاه","رامین","سحر","آریو","نسترن","بهنام",
+      "حدیث","شهاب","فریبا","یوسف","مهسا","آرمان","ثمین","داریوش","رویا","کیوان"
+    ];
+
+    const STAR_ICON = `<svg class="star" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path fill="#ffe6a3" d="M32 1.5 L36.4 27.6 L62.5 32 L36.4 36.4 L32 62.5 L27.6 36.4 L1.5 32 L27.6 27.6 Z"/></svg>`;
+
+    function makeRandomPeople(count) {
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const base = NAME_POOL[i % NAME_POOL.length];
+        const name = i < NAME_POOL.length ? base : `${base} ${Math.floor(i / NAME_POOL.length) + 1}`;
+        list.push({
+          id: `r-${i}-${Date.now().toString(36)}`,
+          name,
+          slotIndex: null
+        });
+      }
+      return list;
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function pushState(animate = true) {
+      MYLI.save(people);
+      MYLI.publish({ type: "state", people, animate });
+      render();
+    }
+
+    function render() {
+      litCount.textContent = String(people.length);
+      namesList.innerHTML = people
+        .map(
+          (p, i) => `
+          <div class="name-item">
+            ${STAR_ICON}
+            <span class="label">${MYLI.escapeHtml(p.name)}</span>
+            <span class="idx">#${String(i + 1).padStart(2, "0")}</span>
+          </div>`
+        )
+        .reverse()
+        .join("");
+    }
+
+    function addName(name) {
+      const clean = name.trim();
+      if (!clean) return false;
+      if (people.length >= MAX) {
+        showToast("ظرفیت ستاره‌ها پر است");
+        return false;
+      }
+      people.push({
+        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: clean,
+        slotIndex: null
+      });
+      pushState(true);
+      return true;
+    }
+
+    document.getElementById("nameForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("nameInput");
+      const name = input.value.trim();
+      if (!name) return;
+      if (addName(name)) {
+        input.value = "";
+        input.focus();
+      }
+    });
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!people.length) return;
+      people.pop();
+      pushState(false);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      people = [];
+      pushState(false);
+      showToast("همه ستاره‌ها خاموش شدند");
+    });
+
+    document.getElementById("fillBtn").addEventListener("click", () => {
+      people = makeRandomPeople(Math.min(300, MAX));
+      pushState(false);
+      showToast(`${people.length} ستاره روشن شد`);
+    });
+
+    // Keep in sync if another panel edits
+    const ch = MYLI.channel();
+    if (ch) {
+      ch.onmessage = (e) => {
+        if (e.data?.type === "state") {
+          people = e.data.people || [];
+          render();
+        }
+      };
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === MYLI.STORAGE_KEY) {
+        people = MYLI.load();
+        render();
+      }
+    });
+
+    render();
+    // announce current state to any open display
+    MYLI.publish({ type: "state", people, animate: false });
+  </script>
+</body>
+</html>

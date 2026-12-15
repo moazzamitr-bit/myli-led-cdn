@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>myli — LED Display</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stage-w: 2048;
+      --stage-h: 1536;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020618;
+      font-family: "Vazirmatn", "Outfit", system-ui, sans-serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 55% 35%, rgba(40, 80, 200, 0.22), transparent 60%),
+        #020618;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .viewport {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(var(--stage-w) * 1px);
+      height: calc(var(--stage-h) * 1px);
+      transform: translate(-50%, -50%) scale(1);
+      transform-origin: center center;
+      overflow: hidden;
+    }
+
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      background: url("stage-bg.jpg") center / cover no-repeat;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(2, 6, 24, 0.35) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #ambient, #burst {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    #ambient { z-index: 3; opacity: 0.55; }
+    #burst { z-index: 8; }
+
+    .heart-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .heart-svg { width: 100%; height: 100%; overflow: visible; }
+
+    .heart-fill {
+      fill: rgba(255, 255, 255, 0.92);
+      filter: url(#heartGlow);
+      animation: heartBreath 5.5s ease-in-out infinite;
+    }
+
+    .heart-stroke {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.55);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      filter: url(#heartGlowSoft);
+      opacity: 0.85;
+    }
+
+    @keyframes heartBreath {
+      0%, 100% { opacity: 0.82; }
+      50% { opacity: 1; }
+    }
+
+    .stars-clip {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      clip-path: url(#heartClip);
+    }
+
+    .stars-labels {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    .star-wrap {
+      position: absolute;
+      width: 0;
+      height: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .star {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 64px;
+      height: 64px;
+      margin: -32px 0 0 -32px;
+      opacity: 0;
+      mix-blend-mode: screen;
+      filter:
+        drop-shadow(0 0 2px rgba(255, 255, 255, 1))
+        drop-shadow(0 0 8px rgba(var(--star-b), 1))
+        drop-shadow(0 0 18px rgba(var(--star-b), 0.75))
+        drop-shadow(0 0 36px rgba(var(--star-b), 0.35));
+    }
+
+    .star.lit {
+      opacity: 1;
+      animation: starIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+                 starTwinkle var(--twinkle, 3.2s) ease-in-out var(--delay, 0.9s) infinite;
+    }
+
+    .star svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .star-aura {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 88px;
+      height: 88px;
+      margin: -44px 0 0 -44px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(var(--star-b), 0.28) 28%,
+        rgba(var(--star-b), 0.08) 52%,
+        transparent 72%
+      );
+      mix-blend-mode: screen;
+      animation: auraPulse var(--twinkle, 3.2s) ease-in-out var(--delay, 0.9s) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes starIn {
+      0% { transform: scale(0) rotate(-12deg); opacity: 0; }
+      55% { transform: scale(1.35) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% { transform: scale(0.9) rotate(0deg); opacity: 0.82; }
+      50% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(0.7); opacity: 0.35; }
+      50% { transform: scale(1.2); opacity: 0.9; }
+    }
+
+    .stage.is-dense .star {
+      width: 34px;
+      height: 34px;
+      margin: -17px 0 0 -17px;
+      filter:
+        drop-shadow(0 0 1px rgba(255, 255, 255, 1))
+        drop-shadow(0 0 6px rgba(var(--star-b), 1))
+        drop-shadow(0 0 14px rgba(var(--star-b), 0.6));
+    }
+    .stage.is-dense .star-aura { display: none; }
+    .stage.is-dense .star-stem { display: none; }
+    .stage.is-dense .star-name {
+      font-size: 10px;
+      padding: 0;
+      background: none;
+      border: none;
+    }
+    .stage.is-dense .star-name.side-left { right: 14px; }
+    .stage.is-dense .star-name.side-right { left: 14px; }
+    .stage.is-dense .star-name.side-top { bottom: 14px; }
+
+    .shockwave {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid rgba(var(--star-glow), 0.95);
+      box-shadow:
+        0 0 24px rgba(var(--star-glow), 0.7),
+        inset 0 0 18px rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%) scale(0.15);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+      animation: shock 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shock {
+      0% { transform: translate(-50%, -50%) scale(0.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(3.6); opacity: 0; }
+    }
+
+    .star-stem {
+      position: absolute;
+      top: 0;
+      height: 1px;
+      width: 22px;
+      background: linear-gradient(90deg, rgba(var(--star-glow), 0.75), transparent);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .star-stem.side-left {
+      right: 16px;
+      transform: translateY(-50%);
+      background: linear-gradient(270deg, rgba(var(--star-glow), 0.75), transparent);
+    }
+
+    .star-stem.side-right {
+      left: 16px;
+      transform: translateY(-50%);
+    }
+
+    .star-stem.side-top {
+      left: 0;
+      top: auto;
+      bottom: 16px;
+      width: 1px;
+      height: 16px;
+      transform: translateX(-50%);
+      background: linear-gradient(0deg, rgba(var(--star-glow), 0.75), transparent);
+    }
+
+    .star-name {
+      position: absolute;
+      top: 0;
+      padding: 0;
+      border-radius: 0;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.15;
+      color: var(--star-text, #d8ecff);
+      white-space: nowrap;
+      pointer-events: none;
+      background: none;
+      border: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      text-shadow:
+        0 0 8px rgba(var(--star-glow), 0.85),
+        0 0 18px rgba(var(--star-glow), 0.35),
+        0 1px 2px rgba(0, 0, 0, 0.55);
+      animation: nameIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+      z-index: 2;
+    }
+
+    .star-name.side-left {
+      right: 34px;
+      left: auto;
+      transform: translateY(-50%);
+    }
+
+    .star-name.side-right {
+      left: 34px;
+      right: auto;
+      transform: translateY(-50%);
+    }
+
+    .star-name.side-top {
+      left: 0;
+      right: auto;
+      top: auto;
+      bottom: 30px;
+      transform: translate(-50%, 0);
+    }
+
+    @keyframes nameIn {
+      from { opacity: 0; filter: blur(8px); }
+      to { opacity: 1; filter: none; }
+    }
+
+    .hint-open {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 20;
+      font-family: "Outfit", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(180, 210, 255, 0.28);
+      direction: ltr;
+      text-decoration: none;
+    }
+
+    .hint-open:hover { color: rgba(180, 210, 255, 0.6); }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="stage" id="stage">
+      <div class="stage-bg"></div>
+      <div class="vignette"></div>
+      <canvas id="ambient"></canvas>
+
+      <div class="heart-wrap">
+        <svg class="heart-svg" viewBox="0 0 2048 1536" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="heartGlow" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b1" />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b2" />
+              <feMerge>
+                <feMergeNode in="b2" />
+                <feMergeNode in="b1" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="heartGlowSoft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <clipPath id="heartClip" clipPathUnits="userSpaceOnUse">
+              <path id="heartClipPath" />
+            </clipPath>
+          </defs>
+          <path id="heartOutline" class="heart-fill" />
+          <path id="heartStroke" class="heart-stroke" />
+        </svg>
+      </div>
+
+      <div class="stars-clip" id="stars"></div>
+      <div class="stars-labels" id="labels"></div>
+      <canvas id="burst"></canvas>
+    </div>
+  </div>
+
+  <a class="hint-open" href="panel.html" target="_blank" rel="noopener">open panel →</a>
+
+  <script src="shared.js?v=10"></script>
+  <script>
+    const { STAGE_W, STAGE_H, MAX_STARS, HEART, STAR_COLORS } = MYLI;
+    const INSET = 28;
+
+    const stage = document.getElementById("stage");
+    const starsLayer = document.getElementById("stars");
+    const labelsLayer = document.getElementById("labels");
+    const ambient = document.getElementById("ambient");
+    const burst = document.getElementById("burst");
+    const aCtx = ambient.getContext("2d");
+    const bCtx = burst.getContext("2d");
+
+    let slots = [];
+    let people = [];
+    let particles = [];
+    let ambientDust = [];
+
+    /* Reference flare: soft halo + long H/V spikes + many tapered burst rays */
+    function spike(cx, cy, angle, len, halfW) {
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const px = -s * halfW, py = c * halfW;
+      const tipX = cx + c * len, tipY = cy + s * len;
+      return `M${(cx + px).toFixed(2)},${(cy + py).toFixed(2)} L${tipX.toFixed(2)},${tipY.toFixed(2)} L${(cx - px).toFixed(2)},${(cy - py).toFixed(2)} Z`;
+    }
+
+    function starMarkup(color, uid) {
+      const bloom = `b${uid}`;
+      const parts = [];
+      // fine burst rays (many angles, varied length)
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const len = 10 + (i % 5) * 2.2 + ((i * 3) % 7) * 0.6;
+        const hw = 0.18 + (i % 3) * 0.08;
+        const op = 0.35 + (i % 4) * 0.12;
+        parts.push(`<path d="${spike(32, 32, ang, len, hw)}" fill="${color.b}" opacity="${op.toFixed(2)}"/>`);
+      }
+      // mid spikes between cardinals
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        parts.push(`<path d="${spike(32, 32, ang, 20 + (i % 2) * 3, 0.45)}" fill="${color.b}" opacity="0.7"/>`);
+      }
+      // primary cross — horizontal longer
+      parts.push(`<path d="${spike(32, 32, 0, 30, 0.85)}" fill="${color.b}" opacity="0.95"/>`);
+      parts.push(`<path d="${spike(32, 32, Math.PI, 30, 0.85)}" fill="${color.b}" opacity="0.95"/>`);
+      parts.push(`<path d="${spike(32, 32, -Math.PI / 2, 26, 0.7)}" fill="${color.b}" opacity="0.9"/>`);
+      parts.push(`<path d="${spike(32, 32, Math.PI / 2, 26, 0.7)}" fill="${color.b}" opacity="0.9"/>`);
+      // bright white core spikes on top of cross
+      parts.push(`<path d="${spike(32, 32, 0, 22, 0.35)}" fill="#ffffff" opacity="0.95"/>`);
+      parts.push(`<path d="${spike(32, 32, Math.PI, 22, 0.35)}" fill="#ffffff" opacity="0.95"/>`);
+      parts.push(`<path d="${spike(32, 32, -Math.PI / 2, 18, 0.28)}" fill="#ffffff" opacity="0.9"/>`);
+      parts.push(`<path d="${spike(32, 32, Math.PI / 2, 18, 0.28)}" fill="#ffffff" opacity="0.9"/>`);
+
+      return `
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="${bloom}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+            <stop offset="10%" stop-color="#ffffff" stop-opacity="0.95"/>
+            <stop offset="22%" stop-color="${color.b}" stop-opacity="0.45"/>
+            <stop offset="48%" stop-color="${color.b}" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="${color.b}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="20" fill="url(#${bloom})"/>
+        ${parts.join("")}
+        <circle cx="32" cy="32" r="3.8" fill="#ffffff"/>
+        <circle cx="32" cy="32" r="1.8" fill="#ffffff"/>
+      </svg>`;
+    }
+
+    function scaleStage() {
+      const pad = 8;
+      const s = Math.min((innerWidth - pad) / STAGE_W, (innerHeight - pad) / STAGE_H);
+      stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+    }
+
+    function mountHeart() {
+      document.getElementById("heartOutline").setAttribute("d", HEART.outline);
+      document.getElementById("heartStroke").setAttribute("d", HEART.stroke);
+      document.getElementById("heartClipPath").setAttribute("d", HEART.solid);
+    }
+
+    function seededRand(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function computeSlots() {
+      const hit = document.createElement("canvas");
+      hit.width = STAGE_W;
+      hit.height = STAGE_H;
+      const hctx = hit.getContext("2d", { willReadFrequently: true });
+      hctx.fillStyle = "#fff";
+      hctx.fill(new Path2D(HEART.solid));
+
+      const img = hctx.getImageData(0, 0, STAGE_W, STAGE_H).data;
+      const alphaAt = (x, y) => {
+        const ix = Math.round(x), iy = Math.round(y);
+        if (ix < 0 || iy < 0 || ix >= STAGE_W || iy >= STAGE_H) return 0;
+        return img[(iy * STAGE_W + ix) * 4 + 3];
+      };
+      const inside = (x, y, inset = INSET) => {
+        if (alphaAt(x, y) < 128) return false;
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          if (alphaAt(x + Math.cos(a) * inset, y + Math.sin(a) * inset) < 128) return false;
+        }
+        return true;
+      };
+
+      const rand = seededRand(20261214);
+      const candidates = [];
+      const { x: bx, y: by, w: bw, h: bh } = HEART.bounds;
+      const pushIfOk = (x, y, minDist) => {
+        if (!inside(x, y, INSET)) return;
+        if (candidates.some((c) => (c.x - x) ** 2 + (c.y - y) ** 2 < minDist ** 2)) return;
+        candidates.push({ x, y });
+      };
+
+      for (let i = 0; i < 120000 && candidates.length < MAX_STARS; i++) {
+        pushIfOk(bx + rand() * bw, by + rand() * bh, 18);
+      }
+
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      slots = candidates.slice(0, MAX_STARS).map((c, i) => ({
+        ...c, used: false, el: null, index: i
+      }));
+    }
+
+    function colorForIndex(i) {
+      return STAR_COLORS[i % STAR_COLORS.length];
+    }
+
+    function labelSide(x, y) {
+      if (y < 280) return "side-top";
+      if (y > 980) return x < STAGE_W * 0.5 ? "side-left" : "side-right";
+      return x < STAGE_W * 0.5 ? "side-left" : "side-right";
+    }
+
+    function syncStars(animateNew = true) {
+      const usedSlots = new Set(people.map((p) => p.slotIndex));
+
+      slots.forEach((s) => {
+        if (!usedSlots.has(s.index) && s.el) {
+          s.el.remove();
+          if (s.labelEl) s.labelEl.remove();
+          s.el = null;
+          s.labelEl = null;
+          s.used = false;
+        }
+      });
+
+      people.forEach((p, i) => {
+        let slot = slots[p.slotIndex];
+        if (!slot) {
+          slot = slots.find((s) => !s.used) || slots[i % slots.length];
+          p.slotIndex = slot.index;
+        }
+
+        if (slot.el) {
+          const label = slot.labelEl && slot.labelEl.querySelector(".star-name");
+          if (label && label.textContent !== p.name) label.textContent = p.name;
+          return;
+        }
+
+        const color = colorForIndex(p.slotIndex);
+        const side = labelSide(slot.x, slot.y);
+        const twinkle = `${2.6 + Math.random() * 2.2}s`;
+        const delay = animateNew && people.length <= 24 ? "0.9s" : `${Math.random() * -2.5}s`;
+
+        const wrap = document.createElement("div");
+        wrap.className = "star-wrap";
+        wrap.style.left = `${slot.x}px`;
+        wrap.style.top = `${slot.y}px`;
+        wrap.style.setProperty("--star-a", color.aglow);
+        wrap.style.setProperty("--star-b", color.glow);
+        wrap.style.setProperty("--star-glow", color.glow);
+        wrap.style.setProperty("--twinkle", twinkle);
+        wrap.style.setProperty("--delay", delay);
+
+        const aura = document.createElement("div");
+        aura.className = "star-aura";
+        wrap.appendChild(aura);
+
+        const el = document.createElement("div");
+        el.className = "star lit";
+        el.style.setProperty("--twinkle", twinkle);
+        el.style.setProperty("--delay", delay);
+        el.innerHTML = starMarkup(color, `${slot.index}-${Math.random().toString(36).slice(2, 6)}`);
+        wrap.appendChild(el);
+        starsLayer.appendChild(wrap);
+
+        const labelWrap = document.createElement("div");
+        labelWrap.className = "star-wrap";
+        labelWrap.style.left = `${slot.x}px`;
+        labelWrap.style.top = `${slot.y}px`;
+        labelWrap.style.setProperty("--star-glow", color.glow);
+        labelWrap.style.setProperty("--star-text", color.text || color.a);
+
+        const stem = document.createElement("div");
+        stem.className = `star-stem ${side}`;
+        labelWrap.appendChild(stem);
+
+        const label = document.createElement("span");
+        label.className = `star-name ${side}`;
+        label.textContent = p.name;
+        labelWrap.appendChild(label);
+        labelsLayer.appendChild(labelWrap);
+
+        slot.el = wrap;
+        slot.labelEl = labelWrap;
+        slot.used = true;
+
+        if (animateNew && people.length <= 24) {
+          const wave = document.createElement("div");
+          wave.className = "shockwave";
+          wave.style.left = `${slot.x}px`;
+          wave.style.top = `${slot.y}px`;
+          wave.style.width = "90px";
+          wave.style.height = "90px";
+          wave.style.setProperty("--star-glow", color.glow);
+          stage.appendChild(wave);
+          wave.addEventListener("animationend", () => wave.remove());
+          spawnBurst(slot.x, slot.y, color);
+        }
+      });
+    }
+
+    function applyState(next, { animate = true } = {}) {
+      const prevIds = new Set(people.map((p) => p.id));
+      const prevLen = people.length;
+
+      people = (next || []).map((p, i) => ({
+        id: p.id || `n-${i}-${p.name}`,
+        name: p.name,
+        slotIndex: typeof p.slotIndex === "number" ? p.slotIndex : null
+      }));
+
+      stage.classList.toggle("is-dense", people.length >= 60);
+
+      const taken = new Set();
+      people.forEach((p) => {
+        if (typeof p.slotIndex === "number" && slots[p.slotIndex] && !taken.has(p.slotIndex)) {
+          taken.add(p.slotIndex);
+        } else {
+          p.slotIndex = null;
+        }
+      });
+      people.forEach((p) => {
+        if (p.slotIndex !== null) return;
+        const free = slots.find((s) => !taken.has(s.index));
+        p.slotIndex = free ? free.index : 0;
+        taken.add(p.slotIndex);
+      });
+
+      MYLI.save(people);
+      const grew = people.length > prevLen || people.some((p) => !prevIds.has(p.id));
+      syncStars(animate && grew);
+    }
+
+    function spawnBurst(x, y, color) {
+      const cA = color?.a || "#fff4c4";
+      const cB = color?.b || "#2eb7ff";
+      for (let i = 0; i < 36; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 5.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          decay: 0.012 + Math.random() * 0.02,
+          size: 1.2 + Math.random() * 3.2,
+          color: i % 2 ? cA : cB
+        });
+      }
+    }
+
+    function resizeCanvases() {
+      [ambient, burst].forEach((c) => { c.width = STAGE_W; c.height = STAGE_H; });
+    }
+
+    function initAmbient() {
+      ambientDust = Array.from({ length: 48 }, () => ({
+        x: Math.random() * STAGE_W,
+        y: Math.random() * STAGE_H,
+        r: 0.5 + Math.random() * 1.5,
+        a: 0.06 + Math.random() * 0.22,
+        s: 0.1 + Math.random() * 0.3,
+        p: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function tick() {
+      aCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+      for (const d of ambientDust) {
+        d.p += 0.01;
+        d.y -= d.s * 0.35;
+        d.x += Math.sin(d.p) * 0.25;
+        if (d.y < -10) { d.y = STAGE_H + 10; d.x = Math.random() * STAGE_W; }
+        const tw = 0.55 + Math.sin(d.p * 2) * 0.45;
+        aCtx.beginPath();
+        aCtx.fillStyle = `rgba(180, 210, 255, ${d.a * tw})`;
+        aCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        aCtx.fill();
+      }
+
+      bCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy;
+        p.vx *= 0.96; p.vy *= 0.96;
+        p.life -= p.decay;
+        bCtx.beginPath();
+        bCtx.fillStyle = p.color;
+        bCtx.globalAlpha = Math.max(0, p.life);
+        bCtx.shadowColor = p.color;
+        bCtx.shadowBlur = 12;
+        bCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.globalAlpha = 1;
+      }
+      bCtx.shadowBlur = 0;
+      requestAnimationFrame(tick);
+    }
+
+    const ch = MYLI.channel();
+    if (ch) {
+      ch.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg) return;
+        if (msg.type === "state" || msg.type === "sync") {
+          applyState(msg.people || [], { animate: msg.animate !== false });
+        }
+      };
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === MYLI.STORAGE_KEY || e.key === MYLI.STORAGE_KEY + ":ping") {
+        applyState(MYLI.load(), { animate: true });
+      }
+    });
+
+    window.addEventListener("resize", scaleStage);
+
+    async function boot() {
+      mountHeart();
+      resizeCanvases();
+      initAmbient();
+      scaleStage();
+      try { await document.fonts.ready; } catch (_) {}
+      computeSlots();
+      applyState(MYLI.load(), { animate: false });
+      tick();
+    }
+    boot();
+  </script>
+</body>
+</html>
