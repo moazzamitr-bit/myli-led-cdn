@@ -290,9 +290,6 @@
         <button type="button" class="ghost" id="undoBtn">حذف آخر</button>
         <button type="button" class="ghost" id="clearBtn">پاک‌سازی</button>
       </div>
-      <div class="actions">
-        <button type="button" class="ghost" id="fillBtn">پر کردن ۳۰۰ اسم رندوم</button>
-      </div>
       <div class="names" id="namesList"></div>
     </div>
 
@@ -304,7 +301,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="shared.js?v=13"></script>
+  <script src="shared.js?v=14"></script>
   <script>
     const MAX = MYLI.MAX_STARS;
     let people = MYLI.load();
@@ -315,34 +312,7 @@
     const toast = document.getElementById("toast");
     maxCount.textContent = String(MAX);
 
-    const NAME_POOL = [
-      "آریا","سارا","نیما","مهسا","کسری","پوریا","مینا","رضا","نرگس","کیان",
-      "هستی","امیر","یاسمن","پارسا","لنا","دانیال","نازنین","سینا","رها","علیرضا",
-      "مریم","شایان","نیکا","بهراد","الهام","آرین","ستایش","کامیار","هانیه","رادین",
-      "پریا","سامان","غزل","آرمین","مهتاب","ایلیا","نگار","مانی","دنیا","فرزاد",
-      "شیرین","پویا","آوا","سهراب","ملیکا","نوید","شهرزاد","آرش","ویدا","سام",
-      "لیلا","بهمن","روژان","کیارش","آتنا","عرفان","سولماز","هومن","یگانه","بردیا",
-      "کتایون","رامتین","نیلوفر","شاهین","فرشته","پدرام","بهاره","کاوه","ژینا","امید",
-      "ترانه","متین","سپیده","آبتین","مینا","روزبه","شکوفه","ایمان","آیدا","فرید",
-      "گلناز","سامیار","مهشید","کوروش","پگاه","رامین","سحر","آریو","نسترن","بهنام",
-      "حدیث","شهاب","فریبا","یوسف","مهسا","آرمان","ثمین","داریوش","رویا","کیوان"
-    ];
-
     const STAR_ICON = `<svg class="star" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path fill="#ffe6a3" d="M32 1.5 L36.4 27.6 L62.5 32 L36.4 36.4 L32 62.5 L27.6 36.4 L1.5 32 L27.6 27.6 Z"/></svg>`;
-
-    function makeRandomPeople(count) {
-      const list = [];
-      for (let i = 0; i < count; i++) {
-        const base = NAME_POOL[i % NAME_POOL.length];
-        const name = i < NAME_POOL.length ? base : `${base} ${Math.floor(i / NAME_POOL.length) + 1}`;
-        list.push({
-          id: `r-${i}-${Date.now().toString(36)}`,
-          name,
-          slotIndex: null
-        });
-      }
-      return list;
-    }
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -411,24 +381,18 @@
       showToast("همه ستاره‌ها خاموش شدند");
     });
 
-    document.getElementById("fillBtn").addEventListener("click", () => {
-      people = makeRandomPeople(Math.min(300, MAX));
-      pushState(false);
-      showToast(`${people.length} ستاره روشن شد`);
-    });
-
     // Keep in sync if another panel edits
     const ch = MYLI.channel();
     if (ch) {
       ch.onmessage = (e) => {
         if (e.data?.type === "state") {
-          people = e.data.people || [];
+          people = Array.isArray(e.data.people) ? e.data.people : [];
           render();
         }
       };
     }
     window.addEventListener("storage", (e) => {
-      if (e.key === MYLI.STORAGE_KEY) {
+      if (e.key === MYLI.STORAGE_KEY || e.key === MYLI.STORAGE_KEY + ":ping") {
         people = MYLI.load();
         render();
       }
