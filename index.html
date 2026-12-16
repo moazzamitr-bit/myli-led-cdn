@@ -9,8 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --stage-w: 2048;
-      --stage-h: 1536;
+      --stage-w: 2048px;
+      --stage-h: 1536px;
+      --stage-aspect: 4 / 3;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -46,8 +47,9 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: calc(var(--stage-w) * 1px);
-      height: calc(var(--stage-h) * 1px);
+      width: var(--stage-w);
+      height: var(--stage-h);
+      aspect-ratio: var(--stage-aspect);
       transform: translate(-50%, -50%) scale(1);
       transform-origin: center center;
       overflow: hidden;
@@ -56,7 +58,7 @@
     .stage-bg {
       position: absolute;
       inset: 0;
-      background: url("stage-bg.jpg") center / cover no-repeat;
+      background: url("stage-bg.jpg") center / 100% 100% no-repeat;
     }
 
     .vignette {
@@ -348,7 +350,7 @@
       <canvas id="ambient"></canvas>
 
       <div class="heart-wrap">
-        <svg class="heart-svg" viewBox="0 0 2048 1536" xmlns="http://www.w3.org/2000/svg">
+        <svg class="heart-svg" viewBox="0 0 2048 1536" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <filter id="heartGlow" x="-25%" y="-25%" width="150%" height="150%">
               <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b1" />
@@ -383,7 +385,7 @@
 
   <a class="hint-open" href="panel.html" target="_blank" rel="noopener">open panel →</a>
 
-  <script src="shared.js?v=15"></script>
+  <script src="shared.js?v=16"></script>
   <script>
     const { STAGE_W, STAGE_H, MAX_STARS, HEART, STAR_COLORS } = MYLI;
     const INSET = 28;
@@ -455,9 +457,24 @@
     }
 
     function scaleStage() {
-      const pad = 8;
-      const s = Math.min((innerWidth - pad) / STAGE_W, (innerHeight - pad) / STAGE_H);
-      stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+      const params = new URLSearchParams(location.search);
+      // fit=contain → preview on laptop (letterbox, never deform)
+      // fit=fill (default) → stretch stage to the window so a 4:3 LED wall
+      // that maps the HDMI framebuffer 1:1 / stretch cancels out correctly
+      const fit = (params.get("fit") || "fill").toLowerCase();
+      const vw = Math.max(1, innerWidth);
+      const vh = Math.max(1, innerHeight);
+
+      if (fit === "contain") {
+        const s = Math.min(vw / STAGE_W, vh / STAGE_H);
+        stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+        return;
+      }
+
+      // fill: non-uniform scale to exact viewport — correct for 4:3 wall output
+      const sx = vw / STAGE_W;
+      const sy = vh / STAGE_H;
+      stage.style.transform = `translate(-50%, -50%) scale(${sx}, ${sy})`;
     }
 
     function mountHeart() {
